@@ -19,8 +19,10 @@
 | GameKit.Unity | `MonoSingleton<T>` | Manager 베이스. 없으면 생성, 중복 파괴, 씬 유지 |
 | GameKit.Unity | `EventManager` | 타입 키 발행·구독. `Subscribe<T>`가 돌려준 `IDisposable`로 해제 |
 | GameKit.Unity | `PoolManager`, `PooledObject` | 프리팹 풀. `Get(prefab, parent)` / `Release(instance)` |
-| GameKit.Unity | `TableManager` | `Resources/Data/{name}.json` 로드·캐시. `Load<TRow>(name)`, `LoadConfig<T>(name)` |
-| GameKit.Core | `TableFile<TRow>` | 테이블 봉투 `{ table, version, notes, rows }` |
+| GameKit.Core | `Table`, `Table<TId>` | 테이블 행 공통 부모. Id는 `string` 또는 `int` |
+| GameKit.Core | `TableSet` | 행 묶음. 클래스 이름 = 파일 이름(`XXTable` → `XXTable.json`), 처음 부를 때 읽기. `GetAll<T>()`(파일 순서)·`Get<T>(id)`. 문자열 칸은 enum으로 |
+| GameKit.Unity | `TableManager` | `Resources/Data/`에서 읽는 `TableSet`(`Tables`)을 들고 `GetAll`·`Get`을 넘긴다 |
+| GameKit.Core | `TableFile<TRow>` | 테이블 봉투 `{ table, version, notes, rows }`. `table`은 클래스 이름과 같아야 한다 |
 | GameKit.Unity | `DataManager` | `persistentDataPath/{key}.json` 저장·로드·삭제. 원자적 교체 |
 | GameKit.Core | `SaveFile<T>` | 세이브 봉투 `{ Version, SavedAtUtc, Data }` |
 | GameKit.Unity | `UIManager`, `UIView` | `Resources/UI/{TypeName}` 프리팹을 열고 닫는 스택. 루트 캔버스 자동 생성 |
@@ -28,7 +30,8 @@
 ## 사용
 
 ```csharp
-IReadOnlyList<AnimalRecord> animals = TableManager.Instance.Load<AnimalRecord>("animals");
+BreadTable toast = TableManager.Instance.Get<BreadTable>("b01");        // Resources/Data/BreadTable.json
+IReadOnlyList<BreadTable> breads = TableManager.Instance.GetAll<BreadTable>();
 
 DataManager.Instance.Save("zoo", saveData, version: 1);
 if (DataManager.Instance.TryLoad("zoo", out SaveFile<SaveData> file)) { /* file.Data, file.SavedAtUtc */ }

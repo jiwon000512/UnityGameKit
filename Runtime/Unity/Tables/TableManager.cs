@@ -1,36 +1,29 @@
 using System.Collections.Generic;
 using UnityEngine;
-using Newtonsoft.Json;
 using GameKit.Singleton;
 
 namespace GameKit.Tables
 {
+    // Resources/Data/<XXTable>.json을 읽는 TableSet을 들고 있다. 엔진 없는 코드에는 Tables를 그대로 넘긴다
     public sealed class TableManager : MonoSingleton<TableManager>
     {
         private const string k_RootPath = "Data";
 
-        private readonly Dictionary<string, object> m_cache = new Dictionary<string, object>();
+        public TableSet Tables { get; } = new TableSet(ReadText);
 
-        public IReadOnlyList<TRow> Load<TRow>(string tableName)
+        public IReadOnlyList<T> GetAll<T>() where T : Table
         {
-            if (!m_cache.TryGetValue(tableName, out object cached))
-            {
-                cached = JsonConvert.DeserializeObject<TableFile<TRow>>(ReadText(tableName)).Rows;
-                m_cache[tableName] = cached;
-            }
-
-            return (IReadOnlyList<TRow>)cached;
+            return Tables.GetAll<T>();
         }
 
-        public T LoadConfig<T>(string tableName)
+        public T Get<T>(string id) where T : Table<string>
         {
-            if (!m_cache.TryGetValue(tableName, out object cached))
-            {
-                cached = JsonConvert.DeserializeObject<T>(ReadText(tableName));
-                m_cache[tableName] = cached;
-            }
+            return Tables.Get<T>(id);
+        }
 
-            return (T)cached;
+        public T Get<T>(int id) where T : Table<int>
+        {
+            return Tables.Get<T>(id);
         }
 
         private static string ReadText(string tableName)
