@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace GameKit.Events
 {
     // 순수 C# 사건 버스. 사건 타입마다 핸들러 목록을 갖고, 구독은 토큰(IDisposable)으로 해제한다.
-    // Core 계층(UnityEngine 없음)이 생성자로 받아 쓰고, EventManager는 이것을 감싼다
+    // 게임이 하나 만들어 Core 계층(UnityEngine 없음)에 생성자로 넘긴다. 싱글턴 파사드는 두지 않는다(2026-09-25 결정)
     public sealed class EventBus
     {
         private readonly Dictionary<Type, List<Delegate>> m_handlers = new Dictionary<Type, List<Delegate>>();
