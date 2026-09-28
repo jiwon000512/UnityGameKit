@@ -5,9 +5,23 @@ using GameKit.Singleton;
 
 namespace GameKit.Audio
 {
-    // BGM(소스 2개를 번갈아 크로스페이드, 반복)과 효과음(소스 풀). 클립은 부르는 쪽이 넘긴다
+    // BGM(소스 2개를 번갈아 크로스페이드, 반복)과 효과음(소스 풀).
+    // 효과음은 게임이 시작할 때 이름으로 등록해 두고(Register) 어느 계층에서든 이름으로 낸다(Play)
     public sealed class SoundManager : MonoSingleton<SoundManager>
     {
+        private sealed class Cue
+        {
+            public AudioClip Clip;
+            public float Volume;
+            public float MinGap;
+            public float ComboSeconds;
+            public float PitchStep;
+            public float PitchMax;
+            public float Last = float.NegativeInfinity;
+            public int Combo;
+        }
+
+        private readonly Dictionary<string, Cue> m_cues = new Dictionary<string, Cue>();
         private readonly AudioSource[] m_bgm = new AudioSource[2];
         private readonly List<AudioSource> m_sfx = new List<AudioSource>();
         private int m_current;
@@ -61,6 +75,27 @@ namespace GameKit.Audio
         public void StopBgm(float fade = 1f)
         {
             Fade(m_bgm[m_current], null, fade);
+        }
+
+        // minGap 안에 다시 나면 건너뛰고, comboSeconds 안에 이어 나면 피치를 pitchStep씩(pitchMax까지) 올린다
+        public void Register(string id, AudioClip clip, float volume, float minGap = 0f, float comboSeconds = 0f, float pitchStep = 0f, float pitchMax = 1f)
+        {
+            m_cues[id] = new Cue { Clip = clip, Volume = volume, MinGap = minGap, ComboSeconds = comboSeconds, PitchStep = pitchStep, PitchMax = pitchMax };
+        }
+
+        public void Play(string id)
+        {
+            Cue cue = m_cues[id];
+            float since = Time.unscaledTime - cue.Last;
+
+            if (since < cue.MinGap)
+            {
+                return;
+            }
+
+            cue.Combo = since < cue.ComboSeconds ? cue.Combo + 1 : 0;
+            cue.Last = Time.unscaledTime;
+            PlaySfx(cue.Clip, cue.Volume, Mathf.Min(cue.PitchMax, 1f + cue.PitchStep * cue.Combo));
         }
 
         public void PlaySfx(AudioClip clip, float volume, float pitch = 1f)
