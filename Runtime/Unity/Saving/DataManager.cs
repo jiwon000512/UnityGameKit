@@ -41,9 +41,20 @@ namespace GameKit.Saving
             catch (JsonException)
             {
                 file = null;
+                Backup(key);
             }
 
             return file != null;
+        }
+
+        // 저장 파일을 {key}.bad.json으로 복사해 둔다(읽지 못한 파일을 다음 저장이 덮어써 잃지 않게)
+        public void Backup(string key)
+        {
+            string path = GetPath(key);
+            if (File.Exists(path))
+            {
+                File.Copy(path, GetPath(key + ".bad"), true);
+            }
         }
 
         public void Delete(string key)
