@@ -134,16 +134,16 @@ namespace GameKit.Audio
 
         private IEnumerator FadeRoutine(AudioSource from, AudioSource to, float seconds)
         {
-            float start = from.volume;
-            float target = m_trackVolume * m_bgmVolume;
+            float start = m_bgmVolume > 0f ? from.volume / m_bgmVolume : 0f;
+            // 전환 도중에도 설정에서 바꾼 음량을 두 곡에 바로 반영한다.
 
             for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
             {
                 float k = t / seconds;
-                from.volume = start * (1f - k);
+                from.volume = start * (1f - k) * m_bgmVolume;
                 if (to != null)
                 {
-                    to.volume = target * k;
+                    to.volume = m_trackVolume * k * m_bgmVolume;
                 }
 
                 yield return null;
@@ -153,7 +153,7 @@ namespace GameKit.Audio
             from.clip = null;
             if (to != null)
             {
-                to.volume = target;
+                to.volume = m_trackVolume * m_bgmVolume;
             }
 
             m_fade = null;
